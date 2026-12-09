@@ -26,9 +26,9 @@ Tracking daily protein by hand is slow and takes steady effort, so it is hard to
 
 ### Problem Statement
 
-People who train at the gym need enough protein to build muscle. A large meta-analysis of resistance-training studies [12] found that protein supplements improve gains in muscle mass and strength, and its authors estimate that the extra benefit levels off at about 1.6 g of protein per kg of body weight per day (this break point was not statistically significant). Meeting a target like that means knowing what you eat, but writing down every meal by hand takes steady effort. In an 8-week study of adults with overweight or obesity using a calorie-counting app, logging more consistently went with more weight loss, and the authors point to reducing the burden of logging [13]. A phone photo is much faster.
+People who train at the gym need enough protein to build muscle. A large meta-analysis of resistance-training studies [1] found that protein supplements improve gains in muscle mass and strength, and its authors estimate that the extra benefit levels off at about 1.6 g of protein per kg of body weight per day (this break point was not statistically significant). Meeting a target like that means knowing what you eat, but writing down every meal by hand takes steady effort. In an 8-week study of adults with overweight or obesity using a calorie-counting app, logging more consistently went with more weight loss, and the authors point to reducing the burden of logging [2]. A phone photo is much faster.
 
-The computer vision problem is to recognize what food is on the plate from one photo, then turn that into an estimate of protein. This matters locally because Food-101 [1], a standard benchmark whose photos came from a social food-photo site, has 101 classes that are mostly Western dishes with a few from Asia and Latin America, and none of them is Filipino. A survey of food computing also notes that early food datasets covered few cuisines and that the same dish can have different names in different regions [14]. This project tests how far a standard image classifier gets on protein-rich foods, and how it behaves on Filipino dishes it was never trained on.
+The computer vision problem is to recognize what food is on the plate from one photo, then turn that into an estimate of protein. This matters locally because Food-101 [3], a standard benchmark whose photos came from a social food-photo site, has 101 classes that are mostly Western dishes with a few from Asia and Latin America, and none of them is Filipino. A survey of food computing also notes that early food datasets covered few cuisines and that the same dish can have different names in different regions [4]. This project tests how far a standard image classifier gets on protein-rich foods, and how it behaves on Filipino dishes it was never trained on.
 
 ### Objectives
 
@@ -40,55 +40,45 @@ The computer vision problem is to recognize what food is on the plate from one p
 
 ## Related Work
 
-- **Food-101** [1] is a standard benchmark of 101,000 photos in 101 food types (1,000 per type). It only has a food name per photo, with no weights or nutrition values, so protein must come from a separate table.
-- **Food recognition is a hard image problem** [14]: food has no fixed spatial layout, and many dishes differ only slightly (fine-grained classification). This matches the steak versus filet mignon confusion seen in this project.
-- **EfficientNet** [2] is a family of image models that balances depth, width, and image size to get good accuracy with few parameters. EfficientNet-B0, the smallest member, is light enough for a free Colab GPU and for a laptop CPU.
-- **Transfer learning** [3] reuses a model pretrained on a large dataset such as ImageNet [4], so a small dataset is enough to learn new classes. This project fine-tunes ImageNet weights.
-- **Nutrition5k** [5] predicts calories and protein directly from photos of about 5,000 cafeteria dishes, using weighed ingredients and depth images. It needs special data that Food-101 does not have, so this project instead classifies the food and looks up protein.
-- **Portion size from photos is hard, even for people.** Studies of photo-based dietary tools found that portion estimates are rough [15, 16, 17], and the Nutrition5k authors found that asking annotators to estimate portion size from web photos was extremely difficult, even for nutrition experts, and gave highly inaccurate labels [5].
-- **MASID** [11] is a Filipino application that detects 34 kinds of Filipino ingredients with YOLO-based models to suggest recipes. It shows interest in local food vision, but it targets recipes, not protein tracking.
+- **Food-101** [3] is a standard benchmark of 101,000 photos in 101 food types (1,000 per type). It only has a food name per photo, with no weights or nutrition values, so protein must come from a separate table.
+- **Food recognition is a hard image problem** [4]: food has no fixed spatial layout, and many dishes differ only slightly (fine-grained classification). This matches the steak versus filet mignon confusion seen in this project.
+- **EfficientNet** [5] is a family of image models that balances depth, width, and image size to get good accuracy with few parameters. EfficientNet-B0, the smallest member, is light enough for a free Colab GPU and for a laptop CPU.
+- **Transfer learning** [6] reuses a model pretrained on a large dataset such as ImageNet [7], so a small dataset is enough to learn new classes. This project fine-tunes ImageNet weights.
+- **Nutrition5k** [8] predicts calories and protein directly from photos of about 5,000 cafeteria dishes, using weighed ingredients and depth images. It needs special data that Food-101 does not have, so this project instead classifies the food and looks up protein.
+- **Portion size from photos is hard, even for people.** Studies of photo-based dietary tools found that portion estimates are rough [9, 10, 11], and the Nutrition5k authors found that asking annotators to estimate portion size from web photos was extremely difficult, even for nutrition experts, and gave highly inaccurate labels [8].
+- **MASID** [12] is a Filipino application that detects 34 kinds of Filipino ingredients with YOLO-based models to suggest recipes. It shows interest in local food vision, but it targets recipes, not protein tracking.
 - **Gap:** this project combines a light classifier, a transparent protein lookup, and a stated limit for foods the model has not seen. It reports honestly how it behaves on Filipino dishes outside its classes.
 
 ## Methodology
 
 ### Dataset
 
-- Source: Food-101 [1], 20 protein-rich classes (about 19,380 photos downloaded).
+- Source: Food-101 [3], 20 protein-rich classes (about 19,380 photos downloaded).
 - Classes: chicken_wings, chicken_curry, chicken_quesadilla, steak, filet_mignon, prime_rib, pork_chop, baby_back_ribs, pulled_pork_sandwich, hamburger, omelette, deviled_eggs, eggs_benedict, grilled_salmon, tuna_tartare, sashimi, scallops, shrimp_and_grits, crab_cakes, fish_and_chips.
 - Cleaning: 273 unreadable image files were found and removed, leaving 19,107 photos. All 43 removed test photos were hamburger, so hamburger has only 14 test photos.
 - Split: 70/15/15 train/validation/test, stratified (each class split in the same proportions), seed 42: **13,379 / 2,864 / 2,864** photos.
 - Preprocessing: resize to 224 x 224 and normalize with ImageNet mean and standard deviation. Training photos also get random crop, horizontal flip, rotation (up to 15 degrees), and color jitter.
 - Extra test set: 30 self-collected Filipino dish photos (adobo, bistek, kinilaw, menudo, tinola, talong; 5 each), used for evaluation only. None of these dishes is a trained class.
-- Protein lookup: `protein_lookup.csv` gives a standard serving size and protein per 100 g for each class, based on USDA FoodData Central [10]. Mixed dishes (curry, fish and chips, and others) use recipe-based estimates, explained in the file's notes column.
+- Protein lookup: `protein_lookup.csv` gives a standard serving size and protein per 100 g for each class, based on USDA FoodData Central [13]. Mixed dishes (curry, fish and chips, and others) use recipe-based estimates, explained in the file's notes column.
 
 ### Architecture
 
 ![Model Diagram](images/architecture.png)
 
-- Backbone: EfficientNet-B0 [2] with ImageNet weights, implemented in PyTorch [8], about 4.0 million parameters (the saved model is 16 MB).
+- Backbone: EfficientNet-B0 [5] with ImageNet weights, implemented in PyTorch [14], about 4.0 million parameters (the saved model is 16 MB).
 - Head: the last layer is replaced with a 20-class output layer.
-- Decision rule: if the top score is below 50%, the app says "not sure" and adds nothing. Otherwise it multiplies the standard serving's protein by the portion size (small 0.75, medium 1.0, large 1.25).
+- Decision rule: if the top score is below 50%, the app says "not sure" and adds nothing. Otherwise it reports the protein of one standard serving.
 - Hardware: free Google Colab GPU (NVIDIA T4), about 2 minutes per epoch. The demo runs on a CPU.
 
-| Parameter                           | Value                        |
-| ----------------------------------- | ---------------------------- |
-| Batch size                          | 32                           |
-| Learning rate (backbone / new head) | 1e-4 / 1e-3                  |
-| Epochs                              | 15 (baseline: 5, head only)  |
-| Optimizer                           | AdamW [6], weight decay 1e-4 |
-| Learning rate schedule              | Cosine decay                 |
-| Image size                          | 224 x 224                    |
-| Random seed                         | 42                           |
-
-### Portion Size Multipliers
-
-The app scales the standard serving by 0.75 (small), 1.0 (medium), or 1.25 (large). These multipliers are a design choice, not a measured value, and no study found for this project sets them for this task. They are kept coarse (plus or minus 25%) on purpose, because portion estimates from photos are rough even for people:
-
-- In a study of Japanese adults, only 51.6% of serving-size estimates from photos were within 25% of the true size [17].
-- In a study of photo-based portion reports for a 24-hour food recall tool, only about 14 to 15% of estimates were within 10% of the actual weight eaten [16].
-- Small portions tend to be overestimated and large portions underestimated [15].
-
-A finer scale would claim accuracy that a photo cannot give. The protein number is therefore shown as an estimate, and weighing real servings to check the multipliers is listed as future work.
+| Parameter                           | Value                         |
+| ----------------------------------- | ----------------------------- |
+| Batch size                          | 32                            |
+| Learning rate (backbone / new head) | 1e-4 / 1e-3                   |
+| Epochs                              | 15 (baseline: 5, head only)   |
+| Optimizer                           | AdamW [15], weight decay 1e-4 |
+| Learning rate schedule              | Cosine decay                  |
+| Image size                          | 224 x 224                     |
+| Random seed                         | 42                            |
 
 ### Training Code Snippet
 
@@ -145,7 +135,7 @@ These are short 4-epoch runs compared on the 2,864-photo validation set (not the
 | ------------------------------------------- | ------------ | -------------------- | ---------------- | -------------- |
 | Light (resize and flip only)                | 80.2%        | 90.4%                | 10.2 points      | 0.642          |
 | Normal (crop, flip, rotation, color jitter) | 80.2%        | 84.2%                | 4.0 points       | 0.636          |
-| Strong (crop, flip, RandAugment [7])        | 80.2%        | 82.7%                | 2.5 points       | **0.616**      |
+| Strong (crop, flip, RandAugment [16])       | 80.2%        | 82.7%                | 2.5 points       | **0.616**      |
 
 ### Filipino Dish Test
 
@@ -154,7 +144,7 @@ These are short 4-epoch runs compared on the 2,864-photo validation set (not the
 ### Demo
 
 Video: to be added (`demo/CSC173_Serate_Final.mp4`).
-The Gradio [9] app is in `CSC173_Serate_FoodProtein_Demo.ipynb`: upload a meal photo, pick a size (S, M, or L), and press **Add** to see the predicted food, the estimated protein, and the daily total.
+The Gradio [17] app is in `CSC173_Serate_FoodProtein_Demo.ipynb`: upload a meal photo, pick a size (S, M, or L), and press **Add** to see the predicted food, the estimated protein, and the daily total.
 
 ## Discussion
 
@@ -162,7 +152,7 @@ The Gradio [9] app is in `CSC173_Serate_FoodProtein_Demo.ipynb`: upload a meal p
 - **Limitations:**
   - The 85% target was missed by 2.3 points, and the model overfits (96.4% train vs. 82.7% validation).
   - The steak-like cuts are hard to tell apart.
-  - A photo cannot show portion size, so protein comes from standard servings. The real error is larger than 1.66 g, and the small/medium/large setting changes the estimate by up to 25%. The 0.75 / 1.0 / 1.25 multipliers are an assumption, not a measured value (see Portion Size Multipliers [15, 16, 17]).
+  - A photo cannot show portion size, so protein comes from standard servings. The real error is larger than 1.66 g, because actual servings differ from the standard one [9, 10, 11].
   - Protein values for mixed dishes are recipe-based estimates.
   - The model always picks the closest-looking known food. Only 3 of 30 Filipino photos were flagged "not sure", so the confidence cutoff is a weak safeguard for foods outside the 20 classes.
   - Many hamburger images were unreadable in the final run, leaving 14 hamburger test photos.
@@ -181,7 +171,7 @@ The project delivers a working photo-to-protein tracker: an EfficientNet-B0 clas
 Future directions:
 
 - Add Filipino dishes as real classes using self-collected photos.
-- Estimate portion size instead of using fixed multipliers (for example, with a size reference in the photo), and weigh real servings to check the multipliers.
+- Estimate portion size instead of assuming one standard serving (for example, with a size reference in the photo), and weigh real servings to check the protein numbers.
 - Reduce overfitting with the stronger augmentation over a full training run, label smoothing, or more photos per class, and re-download the hamburger class for a fairer score.
 
 ## Installation
@@ -204,20 +194,36 @@ gradio>=4.0
 
 ## References
 
-[1] L. Bossard, M. Guillaumin, and L. Van Gool, "Food-101 - Mining Discriminative Components with Random Forests," in _European Conference on Computer Vision (ECCV)_, 2014.
-[2] M. Tan and Q. V. Le, "EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks," in _International Conference on Machine Learning (ICML)_, 2019.
-[3] J. Yosinski, J. Clune, Y. Bengio, and H. Lipson, "How transferable are features in deep neural networks?," in _Advances in Neural Information Processing Systems (NeurIPS)_, 2014.
-[4] J. Deng, W. Dong, R. Socher, L.-J. Li, K. Li, and L. Fei-Fei, "ImageNet: A large-scale hierarchical image database," in _IEEE Conference on Computer Vision and Pattern Recognition (CVPR)_, 2009.
-[5] Q. Thames, A. Karpur, W. Norris, F. Xia, L. Panait, T. Weyand, and J. Sim, "Nutrition5k: Towards Automatic Nutritional Understanding of Generic Food," in _IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)_, 2021.
-[6] I. Loshchilov and F. Hutter, "Decoupled Weight Decay Regularization," in _International Conference on Learning Representations (ICLR)_, 2019. (AdamW optimizer)
-[7] E. D. Cubuk, B. Zoph, J. Shlens, and Q. V. Le, "RandAugment: Practical Automated Data Augmentation with a Reduced Search Space," in _IEEE/CVF CVPR Workshops_, 2020.
-[8] A. Paszke et al., "PyTorch: An Imperative Style, High-Performance Deep Learning Library," in _Advances in Neural Information Processing Systems (NeurIPS)_, 2019.
-[9] A. Abid, A. Abdalla, A. Abid, D. Khan, A. Alfozan, and J. Zou, "Gradio: Hassle-Free Sharing and Testing of Machine Learning Models in the Wild," arXiv:1906.02569, 2019.
-[10] U.S. Department of Agriculture, Agricultural Research Service, "FoodData Central." https://fdc.nal.usda.gov
-[11] J. P. R. Agno, V. C. S. Buenaventura, A. V. V. Collado, R. P. D. Francisco, and M. K. Cabatuan, "MASID: Mobile Artificial Intelligence System for Image-Based Dish Generation: A Computer Vision and Prompt Engineering Application for Filipino Recipe Generation," De La Salle University Research Congress Proceedings, 2025 (paper HCT-141).
-[12] R. W. Morton et al., "A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults," _British Journal of Sports Medicine_, vol. 52, no. 6, pp. 376-384, 2018, doi:10.1136/bjsports-2017-097608.
-[13] J. E. Payne et al., "Adherence to mobile-app-based dietary self-monitoring: Impact on weight loss in adults," _Obesity Science & Practice_, vol. 8, no. 3, pp. 279-288, 2022, doi:10.1002/osp4.566.
-[14] W. Min, S. Jiang, L. Liu, Y. Rui, and R. Jain, "A Survey on Food Computing," _ACM Computing Surveys_, vol. 52, no. 5, Art. 92, 2019, arXiv:1808.07202.
-[15] P. G. Nichelle et al., "Subjects' Perception in Quantifying Printed and Digital Photos of Food Portions," _Nutrients_, vol. 11, no. 3, p. 501, 2019, doi:10.3390/nu11030501.
-[16] A. F. Subar et al., "Assessment of the accuracy of portion size reports using computer-based food photographs aids in the development of an automated self-administered 24-hour recall," _Journal of the American Dietetic Association_, vol. 110, no. 1, pp. 55-64, 2010, doi:10.1016/j.jada.2009.10.007.
-[17] N. Shinozaki and K. Murakami, "Accuracy of estimates of serving size using digitally displayed food photographs among Japanese adults," _Journal of Nutritional Science_, vol. 11, p. e105, 2022, doi:10.1017/jns.2022.102.
+[1] R. W. Morton et al., "A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults," _British Journal of Sports Medicine_, vol. 52, no. 6, pp. 376-384, 2018, doi:10.1136/bjsports-2017-097608.
+
+[2] J. E. Payne et al., "Adherence to mobile-app-based dietary self-monitoring: Impact on weight loss in adults," _Obesity Science & Practice_, vol. 8, no. 3, pp. 279-288, 2022, doi:10.1002/osp4.566.
+
+[3] L. Bossard, M. Guillaumin, and L. Van Gool, "Food-101 - Mining Discriminative Components with Random Forests," in _European Conference on Computer Vision (ECCV)_, 2014.
+
+[4] W. Min, S. Jiang, L. Liu, Y. Rui, and R. Jain, "A Survey on Food Computing," _ACM Computing Surveys_, vol. 52, no. 5, Art. 92, 2019, arXiv:1808.07202.
+
+[5] M. Tan and Q. V. Le, "EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks," in _International Conference on Machine Learning (ICML)_, 2019.
+
+[6] J. Yosinski, J. Clune, Y. Bengio, and H. Lipson, "How transferable are features in deep neural networks?," in _Advances in Neural Information Processing Systems (NeurIPS)_, 2014.
+
+[7] J. Deng, W. Dong, R. Socher, L.-J. Li, K. Li, and L. Fei-Fei, "ImageNet: A large-scale hierarchical image database," in _IEEE Conference on Computer Vision and Pattern Recognition (CVPR)_, 2009.
+
+[8] Q. Thames, A. Karpur, W. Norris, F. Xia, L. Panait, T. Weyand, and J. Sim, "Nutrition5k: Towards Automatic Nutritional Understanding of Generic Food," in _IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)_, 2021.
+
+[9] P. G. Nichelle et al., "Subjects' Perception in Quantifying Printed and Digital Photos of Food Portions," _Nutrients_, vol. 11, no. 3, p. 501, 2019, doi:10.3390/nu11030501.
+
+[10] A. F. Subar et al., "Assessment of the accuracy of portion size reports using computer-based food photographs aids in the development of an automated self-administered 24-hour recall," _Journal of the American Dietetic Association_, vol. 110, no. 1, pp. 55-64, 2010, doi:10.1016/j.jada.2009.10.007.
+
+[11] N. Shinozaki and K. Murakami, "Accuracy of estimates of serving size using digitally displayed food photographs among Japanese adults," _Journal of Nutritional Science_, vol. 11, p. e105, 2022, doi:10.1017/jns.2022.102.
+
+[12] J. P. R. Agno, V. C. S. Buenaventura, A. V. V. Collado, R. P. D. Francisco, and M. K. Cabatuan, "MASID: Mobile Artificial Intelligence System for Image-Based Dish Generation: A Computer Vision and Prompt Engineering Application for Filipino Recipe Generation," De La Salle University Research Congress Proceedings, 2025 (paper HCT-141).
+
+[13] U.S. Department of Agriculture, Agricultural Research Service, "FoodData Central." https://fdc.nal.usda.gov
+
+[14] A. Paszke et al., "PyTorch: An Imperative Style, High-Performance Deep Learning Library," in _Advances in Neural Information Processing Systems (NeurIPS)_, 2019.
+
+[15] I. Loshchilov and F. Hutter, "Decoupled Weight Decay Regularization," in _International Conference on Learning Representations (ICLR)_, 2019. (AdamW optimizer)
+
+[16] E. D. Cubuk, B. Zoph, J. Shlens, and Q. V. Le, "RandAugment: Practical Automated Data Augmentation with a Reduced Search Space," in _IEEE/CVF CVPR Workshops_, 2020.
+
+[17] A. Abid, A. Abdalla, A. Abid, D. Khan, A. Alfozan, and J. Zou, "Gradio: Hassle-Free Sharing and Testing of Machine Learning Models in the Wild," arXiv:1906.02569, 2019.
