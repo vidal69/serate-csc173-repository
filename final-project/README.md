@@ -67,7 +67,7 @@ The computer vision problem is to recognize what food is on the plate from one p
 
 - Backbone: EfficientNet-B0 [5] with ImageNet weights, implemented in PyTorch [14], about 4.0 million parameters (the saved model is 16 MB).
 - Head: the last layer is replaced with a 20-class output layer.
-- Decision rule: if the top score is below 50%, the app says "not sure" and adds nothing. Otherwise it reports the protein of one standard serving.
+- Decision rule: if the top score is below 50%, the app says "not sure" and adds nothing. Otherwise it multiplies the standard serving's protein by the portion size the user picks (small 0.75, medium 1.0, large 1.25).
 - Hardware: free Google Colab GPU (NVIDIA T4), about 2 minutes per epoch. The demo runs on a CPU.
 
 | Parameter                           | Value                         |
@@ -79,6 +79,16 @@ The computer vision problem is to recognize what food is on the plate from one p
 | Learning rate schedule              | Cosine decay                  |
 | Image size                          | 224 x 224                     |
 | Random seed                         | 42                            |
+
+### Portion Size Multipliers
+
+The app scales the standard serving by 0.75 (small), 1.0 (medium), or 1.25 (large). These multipliers are a design choice, not a measured value, and no study found for this project sets them for this task. They are kept coarse (plus or minus 25%) on purpose, because portion estimates from photos are rough even for people:
+
+- In a study of Japanese adults, only 51.6% of serving-size estimates from photos were within 25% of the true size [11].
+- In a study of photo-based portion reports for a 24-hour food recall tool, only about 14 to 15% of estimates were within 10% of the actual weight eaten [10].
+- Small portions tend to be overestimated and large portions underestimated [9].
+
+A finer scale would claim accuracy that a photo cannot give. The protein number is therefore shown as an estimate, and weighing real servings to check the multipliers is listed as future work.
 
 ### Training Code Snippet
 
@@ -152,7 +162,7 @@ The Gradio [17] app is in `CSC173_Serate_FoodProtein_Demo.ipynb`: upload a meal 
 - **Limitations:**
   - The 85% target was missed by 2.3 points, and the model overfits (96.4% train vs. 82.7% validation).
   - The steak-like cuts are hard to tell apart.
-  - A photo cannot show portion size, so protein comes from standard servings. The real error is larger than 1.66 g, because actual servings differ from the standard one [9, 10, 11].
+  - A photo cannot show portion size, so protein comes from standard servings. The real error is larger than 1.66 g, and the small/medium/large setting changes the estimate by up to 25%. The 0.75 / 1.0 / 1.25 multipliers are an assumption, not a measured value (see Portion Size Multipliers [9, 10, 11]).
   - Protein values for mixed dishes are recipe-based estimates.
   - The model always picks the closest-looking known food. Only 3 of 30 Filipino photos were flagged "not sure", so the confidence cutoff is a weak safeguard for foods outside the 20 classes.
   - Many hamburger images were unreadable in the final run, leaving 14 hamburger test photos.
@@ -171,7 +181,7 @@ The project delivers a working photo-to-protein tracker: an EfficientNet-B0 clas
 Future directions:
 
 - Add Filipino dishes as real classes using self-collected photos.
-- Estimate portion size instead of assuming one standard serving (for example, with a size reference in the photo), and weigh real servings to check the protein numbers.
+- Estimate portion size instead of using fixed multipliers (for example, with a size reference in the photo), and weigh real servings to check the multipliers.
 - Reduce overfitting with the stronger augmentation over a full training run, label smoothing, or more photos per class, and re-download the hamburger class for a fairer score.
 
 ## Installation
