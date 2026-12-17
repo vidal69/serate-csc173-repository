@@ -151,7 +151,13 @@ These are short 4-epoch runs compared on the 2,864-photo validation set (not the
 
 ![Filipino dish predictions](images/filipino_test.png)
 
-### Demo
+### Presentation
+
+[![Watch the presentation](https://img.youtube.com/vi/snPjpUePcHM/hqdefault.jpg)](https://youtu.be/snPjpUePcHM)
+
+[Watch the presentation on YouTube](https://youtu.be/snPjpUePcHM)
+
+### Demo Video
 
 [![Watch the demo video](https://img.youtube.com/vi/4FtT6n7fvGc/hqdefault.jpg)](https://youtu.be/4FtT6n7fvGc)
 
