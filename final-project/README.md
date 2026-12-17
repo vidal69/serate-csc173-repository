@@ -153,7 +153,9 @@ These are short 4-epoch runs compared on the 2,864-photo validation set (not the
 
 ### Demo
 
-Video: to be added (`demo/CSC173_Serate_Final.mp4`).
+[![Watch the demo video](https://img.youtube.com/vi/4FtT6n7fvGc/hqdefault.jpg)](https://youtu.be/4FtT6n7fvGc)
+
+[Watch the demo video on YouTube](https://youtu.be/4FtT6n7fvGc)
 The Gradio [17] app is in `CSC173_Serate_FoodProtein_Demo.ipynb`: upload a meal photo, pick a size (S, M, or L), and press **Add** to see the predicted food, the estimated protein, and the daily total.
 
 ## Discussion
